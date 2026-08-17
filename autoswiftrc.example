@@ -1,0 +1,27 @@
+# Example $HOME/.autoswiftrc
+# SPDX-FileCopyrightText: 2026 Kirill Sokolovsky
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# autoswift.sh reads this optional file for machine-specific paths. Scientific
+# settings belong in autoswift_target.conf in the observation directory.
+# In most installations it is sufficient to activate HEASoft before running
+# autoswift; none of the settings below are then required.
+
+# HEASoft installation directory. Conda installations normally set this when
+# the environment is activated. A traditional installation uses the
+# platform-specific directory containing headas-init.sh.
+# export HEADAS=/opt/heasoft/platform-directory
+
+# Local CALDB. autoswift will infer CALDBCONFIG and CALDBALIAS from this tree
+# when they are not already set.
+# export CALDB=/data/caldb
+
+# Remote CALDB. Download caldb.config and alias_config.fits once and point the
+# corresponding variables at those local files.
+# export CALDB=https://nasa-heasarc.s3.us-east-1.amazonaws.com/caldb
+# export CALDBCONFIG=$HOME/.cache/autoswift/caldb.config
+# export CALDBALIAS=$HOME/.cache/autoswift/alias_config.fits
+
+# WCSTools sky2xy, needed only for stacked-image processing. Leave unset when
+# the WCSTools implementation is already available on PATH.
+# export SKY2XY=/opt/wcstools/bin/sky2xy

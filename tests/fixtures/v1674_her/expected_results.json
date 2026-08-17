@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "fixture": "v1674_her",
+  "methodology": "AutoSwift v0.1.0 full-band aperture-corrected rate/upper-limit methodology",
+  "baseline_provenance": {
+    "reviewed_date": "2026-08-14",
+    "heasoft": "6.37",
+    "xspec": "13.0.0",
+    "caldb": "https://nasa-heasarc.s3.us-east-1.amazonaws.com/caldb",
+    "apec_model_data": "latest files selected for HEASoft 6.37"
+  },
+  "tolerances": {
+    "jd": {
+      "absolute": 0.0001,
+      "relative": 0.0
+    },
+    "exposure_s": {
+      "absolute": 2.0,
+      "relative": 0.01
+    },
+    "count_rate": {
+      "absolute": 0.0005,
+      "relative": 0.05
+    },
+    "upper_limit_count_rate": {
+      "absolute": 0.001,
+      "relative": 0.1
+    },
+    "count_rate_error": {
+      "absolute": 0.0005,
+      "relative": 0.15
+    }
+  },
+  "observations": [
+    {
+      "obsid": "00014375003",
+      "expected_mode": "WT",
+      "classification": "detection",
+      "grade": "0",
+      "event_file_suffix": "sw00014375003xwtw2po_cl.evt",
+      "exposure_s": 1008.096927772198,
+      "jd": 2459379.92,
+      "count_rate": 0.0689,
+      "count_rate_error": 0.00955,
+      "baseline_status": "reviewed"
+    },
+    {
+      "obsid": "00014375008",
+      "expected_mode": "WT",
+      "classification": "upper_limit",
+      "grade": "0",
+      "event_file_suffix": "sw00014375008xwtw2po_cl.evt",
+      "exposure_s": 365.2772962618884,
+      "jd": 2459384.20,
+      "count_rate": 0.0784,
+      "count_rate_error": 0.018,
+      "baseline_status": "reviewed"
+    },
+    {
+      "obsid": "00014375013",
+      "expected_mode": "PC",
+      "classification": "detection",
+      "grade": "0",
+      "event_file_suffix": "sw00014375013xpcw3po_cl.evt",
+      "exposure_s": 651.8058501238041,
+      "jd": 2459387.97,
+      "count_rate": 0.0938,
+      "count_rate_error": 0.0133,
+      "baseline_status": "reviewed"
+    },
+    {
+      "obsid": "00014375019",
+      "expected_mode": "WT",
+      "classification": "detection",
+      "grade": "0",
+      "event_file_suffix": "sw00014375019xwtw2po_cl.evt",
+      "exposure_s": 171.4111360877613,
+      "jd": 2459402.97,
+      "count_rate": 2.23,
+      "count_rate_error": 0.14,
+      "baseline_status": "reviewed",
+      "baseline_note": "AUTO selected the longer WT exposure. The historical 1.21 +/- 0.132 ct/s PC result is intentionally not this baseline."
+    }
+  ]
+}

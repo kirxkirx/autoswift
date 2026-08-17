@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: >-
+  If you use AutoSwift, please cite the archived software release and the
+  Swift/HEASoft references appropriate to your analysis.
+title: "AutoSwift: multi-visit Swift/XRT reduction and light-curve analysis"
+type: software
+authors:
+  - family-names: Sokolovsky
+    given-names: Kirill
+version: 0.1.0
+date-released: 2026-08-17
+license: GPL-3.0-or-later
+repository-code: "https://github.com/kirxkirx/autoswift"
+keywords:
+  - astronomy
+  - Swift
+  - XRT
+  - X-ray astronomy
+  - light curves

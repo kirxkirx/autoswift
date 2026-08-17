@@ -1,0 +1,37 @@
+# Files intentionally excluded from the public distribution
+/autoswift_legacy_targets.sh
+/autoswift.sh.orig_before_config_refactor_20260728
+/autoswift.sh.orig*
+
+# Local machine and target configuration
+/.autoswiftrc
+/autoswiftrc
+/autoswift_target.conf
+/autoswift_obsid_xrt_answers.txt
+
+# AutoSwift working products (run analyses outside the source tree)
+/0*_lev2/
+/stacked_xrt_observation/
+/stacked_xrt_observation_wt/
+/autoswift_results__*/
+/autoswift_results__*_autobackup/
+/autoswift__xrt_*.dat
+/autoswift__xrt_selected_modes.tsv
+/autoswift__uvot_*.dat
+/autoswift_Ttime*
+/curl_data*.tmp
+/n_He22_from_LAB.txt
+
+# Test scratch space and caches; tests/data is intentionally tracked
+/tests/work/
+/tests/output/
+/tests/.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor and patch leftovers
+*~
+*.swp
+*.swo
+*.rej

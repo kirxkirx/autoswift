@@ -1,0 +1,213 @@
+# SPDX-FileCopyrightText: 2026 Kirill Sokolovsky
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      run_integration:
+        description: Run the HEASoft/remote-CALDB XRT regression
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    name: Static and fixture tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Check Bash syntax
+        run: |
+          bash -n autoswift.sh
+          bash -n lib/autoswift_xrt_mode.sh
+          bash -n tests/stage_fixture.sh
+          bash -n tests/run_fixture.sh
+
+      - name: Run shell unit tests
+        run: bash tests/unit/test_xrt_mode.sh
+
+      - name: Check non-invasive CLI entry points
+        run: |
+          ./autoswift.sh --help
+          ./autoswift.sh --version
+
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Verify fixture checksums
+        run: >-
+          python3 tests/generate_fixture_manifest.py
+          tests/data/v1674_her
+          --check tests/data/v1674_her/SHA256SUMS
+
+      - name: Exercise fixture staging
+        run: |
+          destination=$(mktemp -d)
+          trap 'rm -rf "$destination"' EXIT
+          tests/stage_fixture.sh "$destination" >/dev/null
+          test -f "$destination/autoswift_target.conf"
+          test -f "$destination/autoswift_obsid_xrt_answers.txt"
+          for obsid in 00014375003 00014375008 00014375013 00014375019; do
+            test -d "$destination/$obsid/auxil"
+            test -d "$destination/$obsid/xrt/event"
+            test -d "$destination/$obsid/xrt/hk"
+          done
+
+      - name: Check main script with ShellCheck
+        run: shellcheck -S error autoswift.sh
+
+      - name: Check helpers and tests with ShellCheck
+        run: >-
+          shellcheck -S warning
+          lib/autoswift_xrt_mode.sh
+          tests/unit/test_xrt_mode.sh
+          tests/stage_fixture.sh
+          tests/run_fixture.sh
+
+  integration:
+    name: XRT scientific regression
+    needs: fast
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_integration) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install plotting and FITS helper dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            bc \
+            gnuplot-nox \
+            imagemagick \
+            ps2eps \
+            texlive-font-utils \
+            wcstools
+
+      - name: Create pinned HEASoft environment
+        uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5 # v4.0.1
+        with:
+          activate-environment: autoswift-ci
+          environment-file: tests/ci/environment.yml
+          auto-update-conda: false
+
+      - name: Initialize HEASoft and fetch APEC model data
+        run: |
+          export HEADAS="$CONDA_PREFIX/heasoft"
+          if [[ -r "$HEADAS/headas.sh" ]]; then
+            source "$HEADAS/headas.sh"
+          else
+            source "$HEADAS/headas-init.sh"
+          fi
+          export HEADASPROMPT=/dev/null
+          command -v xrtpipeline
+          command -v ftgetmodeldata
+          if ! ftgetmodeldata \
+            modelname=apec \
+            modelversion=latest \
+            localdir=default \
+            remotedir=default \
+            dryrun=no \
+            clobber=no \
+            > "$RUNNER_TEMP/ftgetmodeldata.log" 2>&1; then
+            tail -n 200 "$RUNNER_TEMP/ftgetmodeldata.log"
+            exit 1
+          fi
+          tail -n 30 "$RUNNER_TEMP/ftgetmodeldata.log"
+
+      - name: Configure remote Swift CALDB
+        run: |
+          curl --fail --location --retry 3 \
+            --output "$RUNNER_TEMP/caldb.config" \
+            https://heasarc.gsfc.nasa.gov/FTP/caldb/software/tools/caldb.config
+          curl --fail --location --retry 3 \
+            --output "$RUNNER_TEMP/alias_config.fits" \
+            https://heasarc.gsfc.nasa.gov/FTP/caldb/software/tools/alias_config.fits
+          {
+            echo "CALDB=https://nasa-heasarc.s3.us-east-1.amazonaws.com/caldb"
+            echo "CALDBCONFIG=$RUNNER_TEMP/caldb.config"
+            echo "CALDBALIAS=$RUNNER_TEMP/alias_config.fits"
+          } >> "$GITHUB_ENV"
+
+      - name: Run four-visit XRT regression
+        env:
+          AUTOSWIFT_KEEP_WORKDIR: "1"
+          AUTOSWIFT_WORKDIR: ${{ runner.temp }}/autoswift-integration
+        run: |
+          export HEADAS="$CONDA_PREFIX/heasoft"
+          if [[ -r "$HEADAS/headas.sh" ]]; then
+            source "$HEADAS/headas.sh"
+          else
+            source "$HEADAS/headas-init.sh"
+          fi
+          export SKY2XY
+          SKY2XY=$(command -v sky2xy)
+          tests/run_fixture.sh
+
+      - name: Record environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/autoswift-integration"
+          if [[ -f "$RUNNER_TEMP/ftgetmodeldata.log" ]]; then
+            cp "$RUNNER_TEMP/ftgetmodeldata.log" \
+              "$RUNNER_TEMP/autoswift-integration/"
+          fi
+          if [[ -f "${CALDBCONFIG:-}" && -f "${CALDBALIAS:-}" ]]; then
+            cp "$CALDBCONFIG" "$RUNNER_TEMP/autoswift-integration/caldb.config"
+            cp "$CALDBALIAS" "$RUNNER_TEMP/autoswift-integration/alias_config.fits"
+            (
+              cd "$RUNNER_TEMP/autoswift-integration"
+              sha256sum caldb.config alias_config.fits > caldb-config.sha256
+            )
+          fi
+          export HEADAS="${HEADAS:-${CONDA_PREFIX:-}/heasoft}"
+          if [[ -d "$HEADAS/spectral/modelData" ]]; then
+            (
+              cd "$HEADAS/spectral/modelData"
+              find . -maxdepth 1 -type f -print0 \
+                | sort -z \
+                | xargs -0 -r sha256sum
+            ) > "$RUNNER_TEMP/autoswift-integration/model-data.sha256"
+          fi
+          (
+            cd "$RUNNER_TEMP/autoswift-integration"
+            find . -type f -name '*.rmf' -print0 \
+              | sort -z \
+              | xargs -0 -r sha256sum
+          ) > "$RUNNER_TEMP/autoswift-integration/response-files.sha256"
+          {
+            date --utc --iso-8601=seconds
+            echo "GITHUB_SHA=$GITHUB_SHA"
+            echo "CALDB=$CALDB"
+            echo "CALDBCONFIG=$CALDBCONFIG"
+            echo "CALDBALIAS=$CALDBALIAS"
+            conda list --name autoswift-ci || true
+          } > "$RUNNER_TEMP/autoswift-integration/ci-environment.txt" 2>&1
+
+      - name: Upload logs and results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: autoswift-xrt-regression-${{ github.run_id }}
+          path: ${{ runner.temp }}/autoswift-integration
+          if-no-files-found: warn
+          retention-days: 14

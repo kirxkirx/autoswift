@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Kirill Sokolovsky
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: autoswift-ci
+channels:
+  - https://heasarc.gsfc.nasa.gov/FTP/software/conda/
+  - conda-forge
+dependencies:
+  - heasoft=6.37
